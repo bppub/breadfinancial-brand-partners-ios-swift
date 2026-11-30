@@ -11,7 +11,7 @@
 //------------------------------------------------------------------------------
 
 import Foundation
-import SwiftSoup
+internal import SwiftSoup
 
 /// Extracts anchors that have a non-empty `href` and link text from an HTML fragment.
 package struct HTMLLinkExtractor: Sendable {

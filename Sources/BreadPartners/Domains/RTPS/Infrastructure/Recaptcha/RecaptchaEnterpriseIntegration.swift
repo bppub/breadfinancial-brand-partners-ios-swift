@@ -10,7 +10,7 @@
 //  © 2026 Bread Financial
 //------------------------------------------------------------------------------
 
-import RecaptchaEnterprise
+internal import RecaptchaEnterprise
 
 protocol RecaptchaClientProviding: Sendable {
     func execute(

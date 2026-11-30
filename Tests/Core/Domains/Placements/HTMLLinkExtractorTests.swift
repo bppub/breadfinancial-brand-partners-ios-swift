@@ -36,7 +36,11 @@ struct HTMLLinkExtractorTests {
     @Test
     func ignoresAnchorsWithoutHrefOrText() {
         let links = HTMLLinkExtractor().links(
-            in: "<p><a>no href</a><a href=\"\">empty</a><a href=\"https://example.test\"></a></p>"
+            in: """
+                <p><a>no href</a><a href="">empty</a>
+                <a href="https://example.test"></a>
+                <a href="https://example.test/whitespace">   </a></p>
+                """
         )
 
         #expect(links.isEmpty)
@@ -56,6 +60,7 @@ struct HTMLLinkExtractorTests {
         let html = """
             <a href="https://example.test/one">one</a>
             <a>missing href</a>
+            <a href="http://[invalid">invalid URL</a>
             <a href="https://example.test/two">two</a>
             """
 
