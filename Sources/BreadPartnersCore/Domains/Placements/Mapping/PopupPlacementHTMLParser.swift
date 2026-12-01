@@ -11,7 +11,7 @@
 //------------------------------------------------------------------------------
 
 import Foundation
-import SwiftSoup
+internal import SwiftSoup
 
 package struct PopupPlacementHTMLParser: Sendable {
     package init() {}
