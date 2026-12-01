@@ -15,6 +15,19 @@ import Foundation
 import Testing
 
 @Suite struct AnalyticsPayloadBuilderTests {
+    @Test
+    func usesConfiguredSDKVersionInPayload() {
+        let payload = AnalyticsPayloadBuilder(sdkVersion: "1.2.3").build(
+            name: "view-placement",
+            placementResponse: PlacementsResponse(placements: nil, placementContent: nil),
+            timestamp: "timestamp",
+            apiKey: "key",
+            userAgent: nil
+        )
+
+        #expect(payload.context?.browserCtx?.library?.version == "1.2.3")
+    }
+
     @Test(arguments: ["view-placement", "click-placement"])
     func absentResponseFieldsRetainEmptyObjectsNullLocationAndPlaceholders(name: String) throws {
         let payload = AnalyticsPayloadBuilder().build(

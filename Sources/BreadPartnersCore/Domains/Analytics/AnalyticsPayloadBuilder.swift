@@ -13,7 +13,11 @@
 import Foundation
 
 package struct AnalyticsPayloadBuilder: Sendable {
-    package init() {}
+    private let sdkVersion: String
+
+    package init(sdkVersion: String = SDKVersion.current) {
+        self.sdkVersion = sdkVersion
+    }
 
     package func build(
         name: String,
@@ -48,7 +52,7 @@ package struct AnalyticsPayloadBuilder: Sendable {
                 timestamp: timestamp,
                 apiKey: apiKey,
                 browserCtx: Analytics.BrowserCtx(
-                    library: Analytics.Library(name: "bread-partners-sdk-ios", version: "0.0.1"),
+                    library: Analytics.Library(name: "bread-partners-sdk-ios", version: sdkVersion),
                     userAgent: userAgent,
                     page: Analytics.Page(path: "ToDo", url: nil)
                 ),
