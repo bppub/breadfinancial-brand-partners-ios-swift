@@ -55,6 +55,7 @@ fastlane/test_output
 
 # Credentials and config
 *.env
+!Scripts/Distribution/dependencies.env
 *.key
 *.pem
 .netrc
@@ -86,6 +87,9 @@ playground.xcworkspace
 .idea/
 *.iml
 .vscode/
+
+# Distribution build outputs
+/Distribution/
 
 # Ignore
 **/TestData.swift

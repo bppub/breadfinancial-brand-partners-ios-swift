@@ -1,0 +1,2 @@
+#include "Common.xcconfig"
+OTHER_SWIFT_FLAGS = $(inherited) -Xcc -fmodule-map-file=$(GENERATED_MODULEMAP_DIR)/RecaptchaInterop.modulemap
