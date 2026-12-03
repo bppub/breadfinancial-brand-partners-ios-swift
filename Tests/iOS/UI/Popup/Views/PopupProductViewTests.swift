@@ -64,6 +64,46 @@ struct PopupProductViewTests {
     }
 
     @Test
+    func longContentScrollsAndKeepsActionVisibleInCompactViewport() throws {
+        let longText = String(repeating: "Offer details remain readable. ", count: 30)
+        let style = PopUpStyling(
+            titlePopupTextStyle: PopupTextStyle(font: UIFont.systemFont(ofSize: 32)),
+            subTitlePopupTextStyle: PopupTextStyle(font: UIFont.systemFont(ofSize: 28)),
+            headerPopupTextStyle: PopupTextStyle(font: UIFont.systemFont(ofSize: 26)),
+            paragraphPopupTextStyle: PopupTextStyle(font: UIFont.systemFont(ofSize: 24)),
+            disclosurePopupTextStyle: PopupTextStyle(font: UIFont.systemFont(ofSize: 20))
+        )
+        let sections = (0..<8).map { index in
+            PopupBodySection(tag: "p", text: "Section \(index): \(longText)")
+        }
+        let input = makeInput(
+            header: "Offer details",
+            sections: sections,
+            style: style,
+            title: longText,
+            subtitle: longText,
+            disclosure: longText
+        )
+        let view = try makeView(from: input, onAction: {})
+        let container = UIView(frame: CGRect(x: 0, y: 0, width: 320, height: 360))
+        container.addSubview(view)
+        NSLayoutConstraint.activate([
+            view.leadingAnchor.constraint(equalTo: container.leadingAnchor),
+            view.trailingAnchor.constraint(equalTo: container.trailingAnchor),
+            view.topAnchor.constraint(equalTo: container.topAnchor),
+            view.bottomAnchor.constraint(equalTo: container.bottomAnchor),
+        ])
+        container.layoutIfNeeded()
+
+        let actionFrame = view.actionButton.convert(view.actionButton.bounds, to: view)
+        #expect(view.scrollView.bounds.height > 0)
+        #expect(view.scrollView.contentSize.height > view.scrollView.bounds.height)
+        #expect(actionFrame.minY >= view.scrollView.frame.maxY - 1)
+        #expect(actionFrame.maxY <= view.bounds.maxY + 1)
+        #expect(view.actionButton.isEnabled)
+    }
+
+    @Test
     func disclosureAnchorReturnsToTop() throws {
         let input = makeInput(header: "", sections: [])
         let view = try makeView(from: input, onAction: {})
@@ -101,16 +141,20 @@ struct PopupProductViewTests {
 
     private func makeInput(
         header: String,
-        sections: [PopupBodySection]
+        sections: [PopupBodySection],
+        style: PopUpStyling = PopUpStyling(),
+        title: String = "Your offer",
+        subtitle: String = "Offer details",
+        disclosure: String = "Terms apply"
     ) -> PopupInput {
         .product(
-            style: PopUpStyling(),
+            style: style,
             logoURL: "",
-            title: NSAttributedString(string: "Your offer"),
-            subtitle: NSAttributedString(string: "Offer details"),
+            title: NSAttributedString(string: title),
+            subtitle: NSAttributedString(string: subtitle),
             header: NSAttributedString(string: header),
             sections: sections,
-            disclosure: NSAttributedString(string: "Terms apply"),
+            disclosure: NSAttributedString(string: disclosure),
             disclosureHTML: "",
             actionTitle: "Continue"
         )

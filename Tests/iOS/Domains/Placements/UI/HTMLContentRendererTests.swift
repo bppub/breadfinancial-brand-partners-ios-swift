@@ -155,6 +155,47 @@ struct HTMLContentRendererTests {
         #expect(calls.first?.event == .viewPlacement)
     }
 
+    @Test
+    func hostStyledUIKitSplitViewsKeepStyleAndTapBehavior() async throws {
+        let reporter = AnalyticsReporterSpy()
+        let events = EventCapture()
+        let overlayEvents = EventCapture()
+        let renderer = makeRenderer(
+            reporter: reporter,
+            events: events,
+            splitTextAndAction: true,
+            onShowOverlay: { _, _ in overlayEvents.record(.actionButtonTapped) }
+        )
+
+        await renderer.handleTextPlacement(responseModel: makeResponse(textHTML: textHTML))
+
+        guard case let .renderSeparateTextAndButton(textView, button) = try #require(events.first) else {
+            Issue.record("Expected UIKit split text and button")
+            return
+        }
+
+        let textFont = UIFont.systemFont(ofSize: 23, weight: .semibold)
+        let buttonFont = UIFont.systemFont(ofSize: 19, weight: .bold)
+        textView.font = textFont
+        textView.textColor = .systemRed
+        textView.backgroundColor = .systemYellow
+        button.titleLabel?.font = buttonFont
+        button.setTitleColor(.systemGreen, for: .normal)
+        button.backgroundColor = .systemBlue
+
+        #expect(textView.font == textFont)
+        #expect(textView.textColor == .systemRed)
+        #expect(textView.backgroundColor == .systemYellow)
+        #expect(button.titleLabel?.font == buttonFont)
+        #expect(button.titleColor(for: .normal) == .systemGreen)
+        #expect(button.backgroundColor == .systemBlue)
+
+        button.sendActions(for: .touchUpInside)
+        #expect(await overlayEvents.waitForEventCount(1))
+        let calls = await reporter.calls
+        #expect(calls.map(\.event) == [.viewPlacement])
+    }
+
     @Test(arguments: [false, true])
     func noActionFormattedTextRemovesLinkStylingAndForwardsTap(forSwiftUI: Bool) async throws {
         let reporter = AnalyticsReporterSpy()
