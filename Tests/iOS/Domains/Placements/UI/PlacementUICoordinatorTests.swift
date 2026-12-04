@@ -212,6 +212,30 @@ struct PlacementUICoordinatorTests {
     }
 
     @Test
+    func sequentialPopupPresentationsUseCurrentStyleAndResetToDefault() async throws {
+        let coordinator = makeCoordinator()
+        let styleA = PopUpStyling(loaderColor: .systemRed)
+        let styleB = PopUpStyling(loaderColor: .systemBlue)
+
+        let presentedStyleA = try await presentPopupStyle(
+            PlacementConfiguration(popUpStyling: styleA),
+            using: coordinator
+        )
+        let presentedStyleB = try await presentPopupStyle(
+            PlacementConfiguration(popUpStyling: styleB),
+            using: coordinator
+        )
+        let presentedDefaultStyle = try await presentPopupStyle(
+            PlacementConfiguration().withDefaultPopupStylingIfMissing(),
+            using: coordinator
+        )
+
+        #expect(presentedStyleA.loaderColor == .systemRed)
+        #expect(presentedStyleB.loaderColor == .systemBlue)
+        #expect(presentedDefaultStyle.loaderColor == BreadPartnerDefaults.popupStyle.loaderColor)
+    }
+
+    @Test
     func productPopupReportsFollowUpFailureAndPublishesOrderedEvents() async throws {
         let reporter = AnalyticsReporterSpy()
         let events = EventCapture()
@@ -493,20 +517,53 @@ struct PlacementUICoordinatorTests {
         reporter: any AnalyticsReporting,
         splitTextAndAction: Bool = false,
         forSwiftUI: Bool = false,
-        openPlacementExperience: Bool = false
+        openPlacementExperience: Bool = false,
+        placementsConfiguration: PlacementConfiguration = PlacementConfiguration()
+            .withDefaultPopupStylingIfMissing()
     ) -> PlacementCoordinatorInput {
         PlacementCoordinatorInput(
             httpClient: HTTPClientSpy(outcomes: []),
             analyticsReporter: reporter,
             integrationKey: "integration-key",
             merchantConfiguration: MerchantConfiguration(),
-            placementsConfiguration: PlacementConfiguration().withDefaultPopupStylingIfMissing(),
+            placementsConfiguration: placementsConfiguration,
             splitTextAndAction: splitTextAndAction,
             openPlacementExperience: openPlacementExperience,
             forSwiftUI: forSwiftUI,
             logger: Logger(),
             callback: events.record
         )
+    }
+
+    private func presentPopupStyle(
+        _ configuration: PlacementConfiguration,
+        using coordinator: PlacementUICoordinator
+    ) async throws -> PopUpStyling {
+        let events = EventCapture()
+        let response = makeResponse(
+            popupHTML: """
+                <div data-overlay-metadata data-overlay-type="EMBEDDED_OVERLAY"></div>
+                <iframe src="about:blank"></iframe>
+                """
+        )
+        await coordinator.presentPlacement(
+            response,
+            input: makeInput(
+                events: events,
+                reporter: AnalyticsReporterSpy(),
+                openPlacementExperience: true,
+                placementsConfiguration: configuration
+            ),
+            onFetchFollowUpPlacement: unusedFollowUpPlacementFetcher
+        )
+
+        let popup = try #require(
+            events.events.compactMap { event -> PopupController? in
+                guard case let .renderPopupView(view) = event else { return nil }
+                return view as? PopupController
+            }.last
+        )
+        return popup.input.style
     }
 
     private func makeResponse(popupHTML: String? = nil, templateId: String? = "product-overlay") -> PlacementsResponse {

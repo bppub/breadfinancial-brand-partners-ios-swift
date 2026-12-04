@@ -198,6 +198,51 @@ struct BreadFinancialWebViewInterstitialTests {
 
     @Test(
         arguments: zip(
+            [
+                "RECEIVE_APPLICATION_RESULT",
+                "RECEIVE_PRESCREEN_APPLICATION_RESULT",
+                "UNIFIED_OFFERS_RECEIVED",
+                "RECEIVE_PREQUAL_APPLICATION_RESULT",
+                "RECEIVE_UNIFIED_CHECKOUT_APPLICATION_RESULT",
+                "RECEIVE_ACCOUNT_EXISTS",
+            ],
+            [1, 1, 2, 2, 2, 1]
+        ))
+    func resultMessagesPreserveOpaqueStatusPayloads(type: String, expectedPayloadCount: Int) {
+        let events = EventCapture()
+        let interstitial = makeInterstitial(events: events)
+        let payload: [String: Any] = [
+            "status": "opaque-fixture-value",
+            "details": ["reference": "fixture-only"],
+        ]
+
+        interstitial.handleScriptMessageBody(["action": ["type": type, "payload": payload]])
+
+        let forwardedPayloads = events.events.compactMap { event -> [String: Any]? in
+            let result: Any
+            switch event {
+            case let .webViewSuccess(value),
+                let .unifiedOffersReceived(value),
+                let .receivePrequalApplicationResult(value),
+                let .receiveUnifiedCheckoutApplicationResult(value),
+                let .receiveAccountExist(value):
+                result = value
+            default:
+                return nil
+            }
+            return result as? [String: Any]
+        }
+
+        #expect(forwardedPayloads.count == expectedPayloadCount)
+        for forwardedPayload in forwardedPayloads {
+            #expect(forwardedPayload["status"] as? String == "opaque-fixture-value")
+            #expect((forwardedPayload["details"] as? [String: String])?["reference"] == "fixture-only")
+        }
+        #expect(!events.containsSDKError)
+    }
+
+    @Test(
+        arguments: zip(
             ["YES", "NO", "NOT_ME", "ABANDONED", "PRESCREEN_NO"],
             [false, true, true, false, false]
         ))

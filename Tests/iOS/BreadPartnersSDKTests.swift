@@ -46,6 +46,21 @@ struct BreadPartnersSDKTests {
     }
 
     @Test
+    func clientFacingSetupDefaultsToProductionEnvironment() async throws {
+        let sdk = BreadPartnersSDK()
+
+        await sdk.setup(integrationKey: "", enableLog: false)
+
+        let dependencies = try #require(sdk.dependencies)
+        #expect(dependencies.environment == .prod)
+        #expect(dependencies.endpointProvider is LiveAPIEndpointProvider)
+        #expect(
+            dependencies.endpointProvider.url(for: .prescreen)
+                == LiveAPIEndpointProvider(environment: .prod).url(for: .prescreen)
+        )
+    }
+
+    @Test
     func setupBuildsDependenciesAndFetchesBrandConfiguration() async throws {
         let httpClient = HTTPClientSpy()
         let service = BrandConfigurationServiceSpy(results: [brandConfiguration])
@@ -426,7 +441,65 @@ struct BreadPartnersSDKTests {
         #expect(await client.requestCount == 0)
     }
 
+    @Test
+    func setupSwitchesConfigurationBetweenCompletedOperations() async throws {
+        let sdk = BreadPartnersSDK()
+        let firstCoordinator = RootPlacementCoordinatorSpy()
+        let firstDependencies = makeDependencies(
+            httpClient: HTTPClientSpy(),
+            brandConfigurationService: BrandConfigurationServiceSpy(results: [brandConfiguration]),
+            placementCoordinator: firstCoordinator
+        )
+        await sdk.setup(
+            environment: .stage,
+            integrationKey: "first-brand",
+            enableLog: false,
+            dependencies: firstDependencies
+        )
+        await sdk.registerPlacements(
+            merchantConfiguration: MerchantConfiguration(),
+            placementsConfiguration: PlacementConfiguration(),
+            callback: { _ in }
+        )
+
+        let secondCoordinator = RootPlacementCoordinatorSpy()
+        let secondBrandConfiguration = BrandConfiguration(
+            uatRecaptchaSiteKey: "second-uat-key",
+            stageRecaptchaSiteKey: "second-stage-key",
+            productionRecaptchaSiteKey: "second-production-key"
+        )
+        let secondDependencies = makeDependencies(
+            environment: .uat,
+            httpClient: HTTPClientSpy(),
+            brandConfigurationService: BrandConfigurationServiceSpy(results: [secondBrandConfiguration]),
+            endpointProvider: LiveAPIEndpointProvider(environment: .uat),
+            placementCoordinator: secondCoordinator
+        )
+        await sdk.setup(
+            environment: .uat,
+            integrationKey: "second-brand",
+            enableLog: true,
+            dependencies: secondDependencies
+        )
+        await sdk.registerPlacements(
+            merchantConfiguration: MerchantConfiguration(),
+            placementsConfiguration: PlacementConfiguration(),
+            callback: { _ in }
+        )
+
+        let firstInputs = await firstCoordinator.inputs
+        let secondInputs = await secondCoordinator.inputs
+        #expect(firstInputs.map(\.integrationKey) == ["first-brand"])
+        #expect(secondInputs.map(\.integrationKey) == ["second-brand"])
+        #expect(!firstInputs[0].logger.isLoggingEnabled)
+        #expect(secondInputs[0].logger.isLoggingEnabled)
+        #expect(sdk.dependencies?.environment == .uat)
+        #expect(sdk.integrationKey == "second-brand")
+        #expect(sdk.brandConfiguration?.uatRecaptchaSiteKey == "second-uat-key")
+    }
+
     private func makeDependencies(
+        environment: BreadPartnersEnvironment = .stage,
         httpClient: any HTTPClient,
         coordinator: RootCoordinatorSpy = RootCoordinatorSpy(),
         brandConfigurationService serviceSpy: BrandConfigurationServiceSpy? = nil,
@@ -450,14 +523,14 @@ struct BreadPartnersSDKTests {
         let reporterFactory = analyticsFactory ?? LiveAnalyticsReporterFactory(endpointProvider: endpointProvider)
 
         return SDKDependencies(
-            environment: .stage,
+            environment: environment,
             httpClientFactory: httpClientFactory,
             endpointProvider: endpointProvider,
             brandConfigurationService: brandConfigurationService,
             analyticsFactory: reporterFactory,
             placementCoordinator: placementCoordinator
                 ?? PlacementCoordinator(
-                    environment: .stage,
+                    environment: environment,
                     endpointProvider: endpointProvider,
                     makeUICoordinator: { placementUICoordinator }
                 ),
