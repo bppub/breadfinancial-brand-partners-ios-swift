@@ -13,10 +13,20 @@ class FormViewModel: ObservableObject {
     @Published var error: Error?
 
     @Published var logs: String = "No Logs"
+    @Published private(set) var textClickedEventCount = 0
+    @Published private(set) var lastOfferResponse = "Not received"
+    @Published private(set) var hostFlowStatus = "Idle"
+    @Published private(set) var hostPopupStatus = "Not presented"
+
+    var hostIntegrationStatus: String {
+        "textClicked=\(textClickedEventCount); offerResponse=\(lastOfferResponse); " +
+            "flow=\(hostFlowStatus); popup=\(hostPopupStatus)"
+    }
 
     func generatePlacements(
         formData: PlacementFormData, onUnifiedOffersReceived: ((String, String, String, String) -> Void)? = nil
     ) {
+        beginHostFlow()
         isLoading = true
         textWithLinkResponse = nil
         textWithButton = nil
@@ -177,6 +187,7 @@ class FormViewModel: ObservableObject {
                 forSwiftUI: true
             ) { event in
                 DispatchQueue.main.async {
+                    self.recordHostEvent(event)
                     self.isLoading = false
                     switch event {
                     case .renderSwiftUITextViewWithLink(let textView):
@@ -212,6 +223,7 @@ class FormViewModel: ObservableObject {
     }
 
     func rtpsCall(formData: RTPSFormData) {
+        beginHostFlow()
         isLoading = true
         overlayResponse = nil
         error = nil
@@ -269,6 +281,7 @@ class FormViewModel: ObservableObject {
                 placementsConfiguration: placementsConfiguration2
             ) { event in
                 DispatchQueue.main.async {
+                    self.recordHostEvent(event)
                     self.isLoading = false
                     switch event {
                     case .renderPopupView(let popupView):
@@ -289,6 +302,7 @@ class FormViewModel: ObservableObject {
     func openExperienceForPlacement(
         formData: PlacementFormData, onUnifiedOffersReceived: ((String, String, String, String) -> Void)? = nil
     ) {
+        beginHostFlow()
         isLoading = true
         textWithLinkResponse = nil
         textWithButton = nil
@@ -374,6 +388,7 @@ class FormViewModel: ObservableObject {
                 forSwiftUI: true
             ) { event in
                 DispatchQueue.main.async {
+                    self.recordHostEvent(event)
                     self.isLoading = false
                     switch event {
                     case .renderPopupView(let popupView):
@@ -397,6 +412,48 @@ class FormViewModel: ObservableObject {
                     }
                 }
             }
+        }
+    }
+
+    private func beginHostFlow() {
+        textClickedEventCount = 0
+        lastOfferResponse = "Not received"
+        hostFlowStatus = "Started"
+        hostPopupStatus = "Not presented"
+    }
+
+    private func recordHostEvent(_ event: BreadPartnerEvents) {
+        switch event {
+        case .renderPopupView:
+            hostFlowStatus = "In progress"
+            hostPopupStatus = "Presented"
+        case .textClicked:
+            textClickedEventCount += 1
+        case .offerResponse(let response):
+            lastOfferResponse = response.rawValue
+            switch response {
+            case .yes:
+                hostFlowStatus = "Accepted"
+            case .no:
+                hostFlowStatus = "Declined"
+            case .notMe:
+                hostFlowStatus = "Not for me"
+            case .abandoned:
+                hostFlowStatus = "Abandoned"
+            case .prescreenNo:
+                hostFlowStatus = "Prescreen ineligible"
+            }
+        case .applicationCompleted:
+            hostFlowStatus = "Application completed"
+        case .popupClosed:
+            hostPopupStatus = "Closed"
+            if hostFlowStatus == "Started" || hostFlowStatus == "In progress" {
+                hostFlowStatus = "Closed"
+            }
+        case .sdkError, .webViewFailure:
+            hostFlowStatus = "Failed"
+        default:
+            break
         }
     }
 

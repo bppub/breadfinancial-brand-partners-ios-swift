@@ -361,6 +361,11 @@ struct PlacementFormView: View {
         }
       }
 
+      Section("Host Integration Evidence") {
+        Text(viewModel.hostIntegrationStatus)
+          .accessibilityIdentifier("host-integration-status")
+      }
+
     }
     .onAppear {
       loadCachedData()

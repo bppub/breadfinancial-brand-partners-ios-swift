@@ -148,6 +148,11 @@ struct RTPSFormView: View {
                 }
             }
 
+            Section("Host Integration Evidence") {
+                Text(viewModel.hostIntegrationStatus)
+                    .accessibilityIdentifier("host-integration-status")
+            }
+
         }.onChange(of: viewModel.overlayResponse) {
             _, newPopupView in
             guard let popup = newPopupView else { return }
