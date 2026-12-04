@@ -18,11 +18,6 @@ class FormViewModel: ObservableObject {
     @Published private(set) var hostFlowStatus = "Idle"
     @Published private(set) var hostPopupStatus = "Not presented"
 
-    var hostIntegrationStatus: String {
-        "textClicked=\(textClickedEventCount); offerResponse=\(lastOfferResponse); " +
-            "flow=\(hostFlowStatus); popup=\(hostPopupStatus)"
-    }
-
     func generatePlacements(
         formData: PlacementFormData, onUnifiedOffersReceived: ((String, String, String, String) -> Void)? = nil
     ) {

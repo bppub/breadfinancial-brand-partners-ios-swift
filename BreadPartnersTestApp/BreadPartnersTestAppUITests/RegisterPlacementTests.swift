@@ -15,9 +15,11 @@ import XCTest
 @MainActor
 final class RegisterPlacements: XCTestCase {
     private var server: MockHTTPServer?
+    private var hostEvidenceExpanded = false
 
     override func setUp() async throws {
         try await super.setUp()
+        hostEvidenceExpanded = false
     }
 
     override func tearDown() async throws {
@@ -67,10 +69,19 @@ final class RegisterPlacements: XCTestCase {
         let (app, server) = try await launchApp(stubs: [response])
 
         tapPlacementButton(app, title: "Open Experience for Placement")
-        let status = waitForHostStatus(app, containing: "popup=Closed")
 
-        XCTAssertTrue(status.label.contains("textClicked=1"))
-        XCTAssertTrue(status.label.contains("offerResponse=Not received"))
+        XCTAssertEqual(
+            waitForHostValue(app, identifier: "host-integration-text-clicked", containing: "1").label,
+            "Text clicked events received: 1"
+        )
+        XCTAssertEqual(
+            waitForHostValue(app, identifier: "host-integration-offer-response", containing: "Not received").label,
+            "Offer response received: Not received"
+        )
+        XCTAssertEqual(
+            waitForHostValue(app, identifier: "host-integration-popup-status", containing: "Closed").label,
+            "Popup status: Closed"
+        )
         XCTAssertTrue(app.buttons["Open Experience for Placement"].isEnabled)
         let paths = await server.receivedPaths()
         XCTAssertEqual(
@@ -94,8 +105,14 @@ final class RegisterPlacements: XCTestCase {
         scrollTo(testRTPSButton, in: app)
         testRTPSButton.tap()
 
-        let status = waitForHostStatus(app, containing: "popup=Closed")
-        XCTAssertTrue(status.label.contains("textClicked=1"))
+        XCTAssertEqual(
+            waitForHostValue(app, identifier: "host-integration-text-clicked", containing: "1").label,
+            "Text clicked events received: 1"
+        )
+        XCTAssertEqual(
+            waitForHostValue(app, identifier: "host-integration-popup-status", containing: "Closed").label,
+            "Popup status: Closed"
+        )
         XCTAssertTrue(app.buttons["Test RTPS"].isEnabled)
         let paths = await server.receivedPaths()
         XCTAssertEqual(paths.filter { $0.hasSuffix("/virtual_lookup") }.count, 1)
@@ -114,10 +131,19 @@ final class RegisterPlacements: XCTestCase {
         let (app, _) = try await launchApp(stubs: [response])
 
         tapPlacementButton(app, title: "Open Experience for Placement")
-        let status = waitForHostStatus(app, containing: "flow=Application completed")
 
-        XCTAssertTrue(status.label.contains("offerResponse=YES"))
-        XCTAssertTrue(status.label.contains("popup=Closed"))
+        XCTAssertEqual(
+            waitForHostValue(app, identifier: "host-integration-flow-status", containing: "Application completed").label,
+            "Flow status: Application completed"
+        )
+        XCTAssertEqual(
+            waitForHostValue(app, identifier: "host-integration-offer-response", containing: "YES").label,
+            "Offer response received: YES"
+        )
+        XCTAssertEqual(
+            waitForHostValue(app, identifier: "host-integration-popup-status", containing: "Closed").label,
+            "Popup status: Closed"
+        )
     }
 
     func testNoOfferResponseIsReportedAndClosesPopup() async throws {
@@ -127,9 +153,14 @@ final class RegisterPlacements: XCTestCase {
         let (app, _) = try await launchApp(stubs: [response])
 
         tapPlacementButton(app, title: "Open Experience for Placement")
-        let status = waitForHostStatus(app, containing: "offerResponse=NO")
-
-        XCTAssertTrue(status.label.contains("popup=Closed"))
+        XCTAssertEqual(
+            waitForHostValue(app, identifier: "host-integration-offer-response", containing: "NO").label,
+            "Offer response received: NO"
+        )
+        XCTAssertEqual(
+            waitForHostValue(app, identifier: "host-integration-popup-status", containing: "Closed").label,
+            "Popup status: Closed"
+        )
     }
 
     func testNotMeOfferResponseIsReportedAndClosesPopup() async throws {
@@ -139,9 +170,14 @@ final class RegisterPlacements: XCTestCase {
         let (app, _) = try await launchApp(stubs: [response])
 
         tapPlacementButton(app, title: "Open Experience for Placement")
-        let status = waitForHostStatus(app, containing: "offerResponse=NOT_ME")
-
-        XCTAssertTrue(status.label.contains("popup=Closed"))
+        XCTAssertEqual(
+            waitForHostValue(app, identifier: "host-integration-offer-response", containing: "NOT_ME").label,
+            "Offer response received: NOT_ME"
+        )
+        XCTAssertEqual(
+            waitForHostValue(app, identifier: "host-integration-popup-status", containing: "Closed").label,
+            "Popup status: Closed"
+        )
     }
 
     func testAbandonedOfferResponseRemainsDistinctWhenPopupCloses() async throws {
@@ -152,10 +188,19 @@ final class RegisterPlacements: XCTestCase {
         let (app, _) = try await launchApp(stubs: [response])
 
         tapPlacementButton(app, title: "Open Experience for Placement")
-        let status = waitForHostStatus(app, containing: "offerResponse=ABANDONED")
 
-        XCTAssertTrue(status.label.contains("flow=Abandoned"))
-        XCTAssertTrue(status.label.contains("popup=Closed"))
+        XCTAssertEqual(
+            waitForHostValue(app, identifier: "host-integration-flow-status", containing: "Abandoned").label,
+            "Flow status: Abandoned"
+        )
+        XCTAssertEqual(
+            waitForHostValue(app, identifier: "host-integration-offer-response", containing: "ABANDONED").label,
+            "Offer response received: ABANDONED"
+        )
+        XCTAssertEqual(
+            waitForHostValue(app, identifier: "host-integration-popup-status", containing: "Closed").label,
+            "Popup status: Closed"
+        )
     }
 
     func testPrescreenNoOfferResponseRemainsDistinctWhenPopupCloses() async throws {
@@ -166,10 +211,19 @@ final class RegisterPlacements: XCTestCase {
         let (app, _) = try await launchApp(stubs: [response])
 
         tapPlacementButton(app, title: "Open Experience for Placement")
-        let status = waitForHostStatus(app, containing: "offerResponse=PRESCREEN_NO")
 
-        XCTAssertTrue(status.label.contains("flow=Prescreen ineligible"))
-        XCTAssertTrue(status.label.contains("popup=Closed"))
+        XCTAssertEqual(
+            waitForHostValue(app, identifier: "host-integration-flow-status", containing: "Prescreen ineligible").label,
+            "Flow status: Prescreen ineligible"
+        )
+        XCTAssertEqual(
+            waitForHostValue(app, identifier: "host-integration-offer-response", containing: "PRESCREEN_NO").label,
+            "Offer response received: PRESCREEN_NO"
+        )
+        XCTAssertEqual(
+            waitForHostValue(app, identifier: "host-integration-popup-status", containing: "Closed").label,
+            "Popup status: Closed"
+        )
     }
 
     func testOtherResultCallbacksAndCompletionDoNotInventOfferResponse() async throws {
@@ -180,10 +234,19 @@ final class RegisterPlacements: XCTestCase {
         let (app, _) = try await launchApp(stubs: [response])
 
         tapPlacementButton(app, title: "Open Experience for Placement")
-        let status = waitForHostStatus(app, containing: "flow=Application completed")
 
-        XCTAssertTrue(status.label.contains("offerResponse=Not received"))
-        XCTAssertTrue(status.label.contains("popup=Closed"))
+        XCTAssertEqual(
+            waitForHostValue(app, identifier: "host-integration-flow-status", containing: "Application completed").label,
+            "Flow status: Application completed"
+        )
+        XCTAssertEqual(
+            waitForHostValue(app, identifier: "host-integration-offer-response", containing: "Not received").label,
+            "Offer response received: Not received"
+        )
+        XCTAssertEqual(
+            waitForHostValue(app, identifier: "host-integration-popup-status", containing: "Closed").label,
+            "Popup status: Closed"
+        )
     }
 
     private func launchApp(
@@ -195,25 +258,35 @@ final class RegisterPlacements: XCTestCase {
         return (XCUIApplication.launchFresh(mockServerURL: baseURL), server)
     }
 
-    private func waitForHostStatus(
+    private func waitForHostValue(
         _ app: XCUIApplication,
+        identifier: String,
         containing expectedText: String,
         timeout: TimeInterval = 15
     ) -> XCUIElement {
-        let status = app.staticTexts["host-integration-status"]
+        expandHostEvidence(in: app)
+        let value = app.staticTexts[identifier]
         let deadline = Date().addingTimeInterval(timeout)
         while Date() < deadline {
-            if status.exists, status.label.contains(expectedText) {
-                return status
+            if value.exists, value.label.contains(expectedText) {
+                return value
             }
-            if !status.exists {
+            if !value.exists {
                 app.swipeUp()
             } else {
                 usleep(100_000)
             }
         }
-        XCTFail("Host integration status did not contain '\(expectedText)': \(status.label)")
-        return status
+        XCTFail("Host integration value '\(identifier)' did not contain '\(expectedText)': \(value.label)")
+        return value
+    }
+
+    private func expandHostEvidence(in app: XCUIApplication) {
+        guard !hostEvidenceExpanded else { return }
+        let disclosure = app.buttons["Host Integration Evidence"]
+        scrollTo(disclosure, in: app)
+        disclosure.tap()
+        hostEvidenceExpanded = true
     }
 
     private func scrollTo(_ element: XCUIElement, in app: XCUIApplication, maxScrolls: Int = 12) {
