@@ -34,6 +34,14 @@ struct BreadFinancialWebViewInterstitialTests {
     }
 
     @Test
+    func navigationDelegateExposesDecisionPolicySelector() {
+        let interstitial = makeInterstitial(events: EventCapture())
+        let selector = NSSelectorFromString("webView:decidePolicyForNavigationAction:decisionHandler:")
+
+        #expect(interstitial.responds(to: selector))
+    }
+
+    @Test
     func loadPageReturnsLoadedURL() async throws {
         let interstitial = makeInterstitial(events: EventCapture())
         let webView = WKWebView()
