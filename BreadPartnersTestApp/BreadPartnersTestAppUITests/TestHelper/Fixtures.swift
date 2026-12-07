@@ -77,5 +77,56 @@ enum Fixtures {
                 }
                 """#
         )
+
+        static func hostExperience(messages: [[String: Any]]) throws -> MockHttpResponse {
+            let messageScripts = try messages.map { message in
+                let data = try JSONSerialization.data(withJSONObject: message, options: [.sortedKeys])
+                let json = String(decoding: data, as: UTF8.self)
+                return "window.webkit.messageHandlers.messageHandler.postMessage(\(json));"
+            }
+            .joined(separator: "\n")
+
+            let html = """
+                <!doctype html>
+                <html><body>
+                <script>\(messageScripts)</script>
+                </body></html>
+                """
+            let webViewURL = "data:text/html;base64,\(Data(html.utf8).base64EncodedString())"
+            let popupHTML = """
+                <div data-overlay-metadata data-overlay-type="EMBEDDED_OVERLAY"></div>
+                <iframe src="\(webViewURL)"></iframe>
+                """
+            let response: [String: Any] = [
+                "placementContent": [
+                    [
+                        "id": "host-overlay",
+                        "contentType": "overlay",
+                        "contentData": ["htmlContent": popupHTML],
+                        "metadata": ["placementId": "host-placement", "templateId": "embedded-overlay"],
+                    ]
+                ],
+                "placements": [
+                    [
+                        "id": "host-placement",
+                        "content": ["contentId": "host-overlay"],
+                        "domId": "",
+                        "renderContext": [
+                            "LOCATION": "checkout",
+                            "embeddedUrl": webViewURL,
+                        ],
+                    ]
+                ],
+            ]
+            let data = try JSONSerialization.data(withJSONObject: response, options: [.sortedKeys])
+            return MockHttpResponse(match: "/generatePlacements", json: data)
+        }
+    }
+
+    enum RTPS {
+        static let approvedVirtualLookup = MockHttpResponse(
+            match: "/virtual_lookup",
+            jsonString: #"{"returnCode":"01","prescreenId":9001,"cardType":"storeCard"}"#
+        )
     }
 }

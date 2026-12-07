@@ -134,7 +134,7 @@ struct RTPSFormView: View {
             
             
             
-            Section {
+            Section("Debug Tools") {
                 DisclosureGroup("Logs") {
                     if formData.enableLog {
                         Text(viewModel.logs).font(
@@ -145,6 +145,21 @@ struct RTPSFormView: View {
                         .padding()
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                     }
+                }
+
+                DisclosureGroup("Host Integration Evidence") {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("Text clicked events received: \(viewModel.textClickedEventCount)")
+                            .accessibilityIdentifier("host-integration-text-clicked")
+                        Text("Offer response received: \(viewModel.lastOfferResponse)")
+                            .accessibilityIdentifier("host-integration-offer-response")
+                        Text("Flow status: \(viewModel.hostFlowStatus)")
+                            .accessibilityIdentifier("host-integration-flow-status")
+                        Text("Popup status: \(viewModel.hostPopupStatus)")
+                            .accessibilityIdentifier("host-integration-popup-status")
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityElement(children: .contain)
                 }
             }
 
