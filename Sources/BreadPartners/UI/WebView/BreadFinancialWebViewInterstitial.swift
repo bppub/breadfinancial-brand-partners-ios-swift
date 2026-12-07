@@ -115,10 +115,11 @@ internal class BreadFinancialWebViewInterstitial: NSObject, WKNavigationDelegate
     /// Intercepts navigation actions. Shows a native "Leave page?" confirmation
     /// dialog only when a LOG_OUT_OR_RESTART message was previously received from
     /// the web app. All other navigations are allowed through immediately.
+    @MainActor
     func webView(
         _ webView: WKWebView,
         decidePolicyFor navigationAction: WKNavigationAction,
-        decisionHandler: @escaping (WKNavigationActionPolicy) -> Void
+        decisionHandler: @escaping @MainActor (WKNavigationActionPolicy) -> Void
     ) {
         guard let requestURL = navigationAction.request.url else {
             decisionHandler(.allow)
@@ -141,10 +142,11 @@ internal class BreadFinancialWebViewInterstitial: NSObject, WKNavigationDelegate
         )
     }
 
+    @MainActor
     func handleRestartNavigation(
         to requestURL: URL,
-        load: @escaping (URL) -> Void,
-        decisionHandler: @escaping (WKNavigationActionPolicy) -> Void
+        load: @escaping @MainActor (URL) -> Void,
+        decisionHandler: @escaping @MainActor (WKNavigationActionPolicy) -> Void
     ) {
         // If this URL was already confirmed by the user, allow it through.
         if let pending = pendingNavigationURL, pending == requestURL {
@@ -223,7 +225,7 @@ internal class BreadFinancialWebViewInterstitial: NSObject, WKNavigationDelegate
 
             case "APP_RESTART":
                 if let payload = action["payload"] as? String {
-                    onAppRestartClicked(url: "\(payload)")
+                    onAppRestartClicked(url: payload)
                 } else {
                     logger.printLog("Issue in restarting application")
                 }

@@ -131,12 +131,12 @@ struct RTPSFormView: View {
                         )
                 }
             }
-            
-            
-            
             Section("Debug Tools") {
                 DisclosureGroup("Logs") {
                     if formData.enableLog {
+                        ShareLink(item: viewModel.logs) {
+                            Label("Share Logs", systemImage: "square.and.arrow.up")
+                        }
                         Text(viewModel.logs).font(
                             .custom(
                                 "Arial", size: 12
